@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Robot Simulator Pro — Headstart Bootcamp Prep</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">🤖</div>
+      <h1><span>Robot</span> Simulator <span class="badge">PRO</span></h1>
+    </div>
+    <div class="header-stats">
+      <div class="header-stat">
+        <span>🏆 Score</span>
+        <span class="val score" id="hdrScore">0</span>
+      </div>
+      <div class="header-stat">
+        <span>👣 Steps</span>
+        <span class="val steps" id="hdrSteps">0</span>
+      </div>
+      <div class="header-stat">
+        <span>⏱ Efficiency</span>
+        <span class="val blue" id="hdrEfficiency">—</span>
+      </div>
+      <div class="header-stat">
+        <span class="status-dot status-ready" id="statusDot"></span>
+        <span id="hdrStatus">Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="app">
+    <div class="left-panel">
+      <div class="canvas-wrapper">
+        <canvas id="mapCanvas" width="700" height="520"></canvas>
+      </div>
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <label>Map</label>
+          <select id="mapSelect"></select>
+          <button class="btn" id="browseMapsBtn" title="Browse all maps">📂</button>
+          <button class="btn" id="randomMapBtn" title="Generate random map">🎲</button>
+        </div>
+        <div class="toolbar-group">
+          <label>Mode</label>
+          <select id="apiSelect"></select>
+        </div>
+        <div class="toolbar-group">
+          <label>Speed</label>
+          <div class="speed-control">
+            <span style="font-size:9px;color:var(--text-muted)">🐢</span>
+            <input type="range" id="speedSlider" min="50" max="1000" value="300" step="50">
+            <span style="font-size:9px;color:var(--text-muted)">🐇</span>
+          </div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:5px">
+          <button class="btn btn-success" id="runBtn">▶ Run</button>
+          <button class="btn" id="stepBtn">⏭ Step</button>
+          <button class="btn btn-danger" id="resetBtn">↺ Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <div class="editor-section">
+        <div class="editor-header">
+          <div class="tabs">
+            <span class="tab active">📝 robot_strategy.js</span>
+          </div>
+          <div class="header-actions">
+          <button class="btn btn-primary" id="smartPathBtn" title="Plan optimal path and generate code">🧠 Smart Path</button>
+          <button class="btn btn-warning" id="autoOptBtn" title="Auto-optimize: plan, run, adjust until success">🔄 Auto Optimize</button>
+          </div>
+        </div>
+        <div class="editor-container">
+          <textarea id="codeEditor" spellcheck="false"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="bottom-tabs">
+      <button class="bottom-tab active" data-tab="log">📋 Log</button>
+      <button class="bottom-tab" data-tab="stats">📊 Stats</button>
+      <button class="bottom-tab" data-tab="leaderboard">🏆 Best Scores</button>
+    </div>
+    <div class="bottom-content">
+      <div class="bottom-panel active" id="panel-log">
+        <div class="panel-header">
+          <span>Output Log</span>
+          <button class="btn" id="clearLogBtn" style="padding:1px 8px;font-size:9px">Clear</button>
+        </div>
+        <div id="logOutput"></div>
+      </div>
+      <div class="bottom-panel" id="panel-stats">
+        <div class="panel-header"><span>Performance Stats</span></div>
+        <div class="stats-grid">
+          <div class="stat-item"><span class="stat-label">Efficiency</span><span class="stat-value gold" id="statEfficiency">—%</span></div>
+          <div class="stat-item"><span class="stat-label">Path Length</span><span class="stat-value blue" id="statPathLen">—</span></div>
+          <div class="stat-item"><span class="stat-label">Collected</span><span class="stat-value green" id="statCollected">0</span></div>
+          <div class="stat-item"><span class="stat-label">Hazards Hit</span><span class="stat-value red" id="statHazards">0</span></div>
+        </div>
+      </div>
+      <div class="bottom-panel" id="panel-leaderboard">
+        <div class="panel-header"><span>🏆 Best Scores (per map)</span></div>
+        <div id="lbContent" class="lb-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAP SELECTOR MODAL -->
+  <div class="map-modal" id="mapModal">
+    <div class="map-modal-content">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2>🗺️ Select Map</h2>
+        <button class="btn btn-danger" id="closeModalBtn">✕</button>
+      </div>
+      <div class="map-grid" id="mapGrid"></div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+  <script src="js/maps.js"></script>
+  <script src="js/simulator.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/map-generator.js"></script>
+  <script src="modules/pathfinding.js"></script>
+  <script src="js/code-generator.js"></script>
+  <script src="modules/strategy.js"></script>
+  <script src="modules/robot-control.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

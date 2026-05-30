@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Robot Simulator Pro — Audit Report</title>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --surface: #ffffff;
+    --surface2: #f1f3f5;
+    --border: #dee2e6;
+    --text: #212529;
+    --text2: #495057;
+    --text3: #868e96;
+    --accent: #228be6;
+    --accent-dim: #e7f5ff;
+    --red: #e03131;
+    --red-dim: #ffe0e0;
+    --orange: #e8590c;
+    --orange-dim: #fff3e0;
+    --yellow: #f08c00;
+    --yellow-dim: #fff9db;
+    --green: #2f9e44;
+    --green-dim: #ebfbee;
+    --blue: #1971c2;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --radius: 8px;
+  }
+  [data-theme="dark"] {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2333;
+    --border: #2d3548;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #545d70;
+    --accent: #58a6ff;
+    --accent-dim: #0d2333;
+    --red: #f85149;
+    --red-dim: #2d1010;
+    --orange: #ff8a4c;
+    --orange-dim: #2d1a0a;
+    --yellow: #d29922;
+    --yellow-dim: #2d240a;
+    --green: #3fb950;
+    --green-dim: #0d2210;
+    --blue: #58a6ff;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 24px;
+    transition: background 0.3s, color 0.3s;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 28px; padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-left h1 {
+    font-size: 20px; font-weight: 700; letter-spacing: -0.3px;
+  }
+  .header-left h1 span { color: var(--accent); }
+  .header-left .sub {
+    font-size: 13px; color: var(--text3); margin-top: 2px;
+  }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .theme-toggle {
+    position: relative; width: 44px; height: 24px;
+    background: var(--border); border-radius: 12px; cursor: pointer;
+    border: none; transition: background 0.3s; flex-shrink: 0;
+  }
+  .theme-toggle::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--surface); transition: transform 0.3s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  [data-theme="dark"] .theme-toggle { background: var(--accent); }
+  [data-theme="dark"] .theme-toggle::after { transform: translateX(20px); }
+  .summary {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
+    margin-bottom: 24px;
+  }
+  .summary-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .summary-card .num {
+    font-size: 28px; font-weight: 700; line-height: 1.1;
+  }
+  .summary-card .lbl {
+    font-size: 11px; color: var(--text3); text-transform: uppercase;
+    letter-spacing: 0.3px; margin-top: 4px;
+  }
+  .sev {
+    display: inline-block; font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 10px; letter-spacing: 0.2px;
+  }
+  .sev-critical { background: var(--red-dim); color: var(--red); }
+  .sev-high { background: var(--orange-dim); color: var(--orange); }
+  .sev-medium { background: var(--yellow-dim); color: var(--yellow); }
+  .sev-low { background: var(--green-dim); color: var(--green); }
+  .sev-info { background: var(--accent-dim); color: var(--accent); }
+  .status-badge {
+    display: inline-block; font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 10px; letter-spacing: 0.2px;
+  }
+  .status-fixed { background: var(--green-dim); color: var(--green); }
+  .status-pending { background: var(--yellow-dim); color: var(--yellow); }
+  .status-wontfix { background: var(--surface2); color: var(--text3); }
+  .tag {
+    display: inline-block; font-size: 10px; padding: 1px 7px;
+    border-radius: 6px; background: var(--accent-dim); color: var(--accent);
+    font-weight: 500; margin-right: 4px;
+  }
+  .issue {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); margin-bottom: 8px;
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .issue-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px; cursor: pointer; user-select: none;
+  }
+  .issue-header:hover { background: var(--surface2); }
+  .issue-header .arrow {
+    font-size: 10px; color: var(--text3); transition: transform 0.2s;
+    flex-shrink: 0; width: 12px; text-align: center;
+  }
+  .issue.open .issue-header .arrow { transform: rotate(90deg); }
+  .issue-header .file {
+    font-size: 11px; color: var(--text3); font-family: 'SF Mono', 'Fira Code', monospace;
+    background: var(--surface2); padding: 1px 6px; border-radius: 4px;
+    flex-shrink: 0;
+  }
+  .issue-header .title {
+    flex: 1; font-size: 13px; font-weight: 600;
+  }
+  .issue-body {
+    display: none; padding: 0 16px 14px;
+    border-top: 1px solid var(--border);
+  }
+  .issue.open .issue-body { display: block; }
+  .issue-body .desc {
+    font-size: 13px; color: var(--text2); margin-top: 12px;
+    line-height: 1.7;
+  }
+  .issue-body .code-ref {
+    margin-top: 10px; font-size: 12px;
+    background: var(--surface2); border-radius: 6px; overflow: hidden;
+  }
+  .issue-body .code-ref summary {
+    padding: 6px 12px; cursor: pointer; color: var(--text2);
+    font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  .issue-body .code-ref pre {
+    padding: 10px 12px; margin: 0;
+    font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px;
+    color: var(--text); background: var(--bg); overflow-x: auto;
+    border-top: 1px solid var(--border); line-height: 1.5;
+  }
+  .issue-body .fix {
+    margin-top: 12px; padding: 10px 12px;
+    border-radius: 6px; font-size: 12px; line-height: 1.6;
+  }
+  .issue-body .fix.fixed {
+    background: var(--green-dim); color: var(--text);
+    border-left: 3px solid var(--green);
+  }
+  .issue-body .fix.fixed strong { color: var(--green); }
+  .issue-body .fix.pending {
+    background: var(--yellow-dim); color: var(--text);
+    border-left: 3px solid var(--yellow);
+  }
+  .issue-body .fix.pending strong { color: var(--yellow); }
+  .filters {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .filters button {
+    padding: 4px 12px; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text2); font-size: 11px;
+    font-family: inherit; cursor: pointer; transition: all 0.15s;
+  }
+  .filters button:hover { border-color: var(--accent); color: var(--accent); }
+  .filters button.active {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+  }
+  .legend {
+    display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+  .footer {
+    margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--text3); text-align: center;
+  }
+  @media (max-width: 640px) {
+    body { padding: 12px; }
+    .summary { grid-template-columns: repeat(2, 1fr); }
+    .header { flex-direction: column; align-items: flex-start; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+  <div class="header-left">
+    <h1>Robot Simulator Pro — <span>Bug &amp; Issue Tracker</span></h1>
+    <div class="sub">Headstart Bootcamp 2026 Prep · Full codebase audit · Last updated May 2026</div>
+  </div>
+  <div class="header-right">
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme"></button>
+    <span style="font-size:12px;color:var(--text3)">Dark</span>
+  </div>
+</div>
+
+<div class="summary">
+  <div class="summary-card"><div class="num" style="color:var(--red)" id="totalCritical">0</div><div class="lbl">Critical</div></div>
+  <div class="summary-card"><div class="num" style="color:var(--orange)" id="totalHigh">0</div><div class="lbl">High</div></div>
+  <div class="summary-card"><div class="num" style="color:var(--yellow)" id="totalMedium">0</div><div class="lbl">Medium</div></div>
+  <div class="summary-card"><div class="num" style="color:var(--green)" id="totalLow">0</div><div class="lbl">Low</div></div>
+  <div class="summary-card"><div class="num" style="color:var(--accent)" id="totalFixed">0</div><div class="lbl">Fixed</div></div>
+</div>
+
+<div class="legend">
+  <span class="legend-item"><span class="sev sev-critical">Critical</span> breaks core function</span>
+  <span class="legend-item"><span class="sev sev-high">High</span> significant flaw</span>
+  <span class="legend-item"><span class="sev sev-medium">Medium</span> moderate concern</span>
+  <span class="legend-item"><span class="sev sev-low">Low</span> minor/cosmetic</span>
+  <span class="legend-item"><span class="status-badge status-fixed">Fixed</span> resolved in code</span>
+  <span class="legend-item"><span class="status-badge status-pending">Pending</span> not yet addressed</span>
+</div>
+
+<div class="filters" id="filters">
+  <button class="active" data-filter="all">All</button>
+  <button data-filter="critical">Critical</button>
+  <button data-filter="high">High</button>
+  <button data-filter="medium">Medium</button>
+  <button data-filter="low">Low</button>
+  <button data-filter="fixed">✓ Fixed</button>
+  <button data-filter="pending">⏳ Pending</button>
+  <button data-filter="simulator.js">simulator.js</button>
+  <button data-filter="renderer.js">renderer.js</button>
+  <button data-filter="app.js">app.js</button>
+  <button data-filter="code-generator.js">code-generator.js</button>
+  <button data-filter="pathfinding.js">pathfinding.js</button>
+</div>
+
+<div id="issueList"></div>
+
+<div class="footer">
+  Full codebase audit · ${new Date().toLocaleDateString()}
+</div>
+
+</div>
+
+<script>
+const issues = [
+  {
+    title: "Renderer cellSize used before it's recalculated",
+    file: "renderer.js", line: "47 vs 50", severity: "high", status: "fixed",
+    desc: `In the <code>render()</code> method, <code>const cs = this.cellSize</code> was read before <code>this.setCellSize(cols, rows)</code> was called, causing the first frame to use default 40px cell size.`,
+    fix: `Moved <code>this.setCellSize()</code> call above <code>const cs = this.cellSize</code> in renderer.js:17–21`
+  },
+  {
+    title: "Auto Optimize generates code for wrong API mode",
+    file: "app.js", line: "501, 508, 523", severity: "critical", status: "fixed",
+    desc: `The <code>autoOptimize()</code> function always generated 'simple' mode code regardless of the user's selected API mode. If the user had 'position', 'sensor', or 'continuous' selected, the generated code would fail because those APIs expose different method names.`,
+    fix: `Now passes <code>currentApiMode</code> to both <code>generatePathCode()</code> and <code>stepOnce()</code> in autoOptimize`
+  },
+  {
+    title: "turnLeft/turnRight check `this.running` but moveForward/moveTo do not",
+    file: "simulator.js", line: "55, 95–96, 101–102, 132", severity: "high", status: "fixed",
+    desc: `Inconsistent guard conditions: turn operations blocked when <code>!this.running</code>, but forward/move operations did not. If <code>stop()</code> was called mid-execution, the robot could still move but not turn.`,
+    fix: `Added <code>!this.running</code> guard to <code>moveForward()</code> (line 58) and <code>moveTo()</code> (line 133)`
+  },
+  {
+    title: "Continuous API — `move()` and `rotate()` are stubs",
+    file: "simulator.js", line: "229–230", severity: "high", status: "fixed",
+    desc: `Continuous API <code>move(speed)</code> treated any positive value as one <code>moveForward()</code> and false for everything else; <code>rotate(angle)</code> mapped any negative to one left turn and any positive to one right turn — ignoring the actual angle magnitude.`,
+    fix: `Implemented angle-to-turn mapping (90° = 1 turn, normalized modulo 360) and backward movement for negative speed`
+  },
+  {
+    title: "Smart Path auto-run timer not cancelled on map change",
+    file: "app.js", line: "459–460", severity: "medium", status: "fixed",
+    desc: `When <code>smartPathPlanner()</code> completed, it set a timer to auto-execute after 500ms. Changing maps before the timer fired would run old-map code on the new map.`,
+    fix: `Added <code>clearTimeout(window.__rp.autoRunTimer)</code> in <code>loadMap()</code> at app.js:171`
+  },
+  {
+    title: "Turning increments step counter, inflating efficiency",
+    file: "simulator.js", line: "98, 105", severity: "medium", status: "fixed",
+    desc: `Both <code>turnLeft()</code> and <code>turnRight()</code> incremented <code>this.steps</code>, penalizing efficiency for reorientation.`,
+    fix: `Removed step counting from both <code>turnLeft()</code> and <code>turnRight()</code>`
+  },
+  {
+    title: "`planOptimalRoute` ignores hazard avoidance when no collectibles",
+    file: "pathfinding.js", line: "167–195", severity: "high", status: "fixed",
+    desc: `When <code>avoidHazards</code> was true but there were no collectible objects, the fallback A* call hardcoded <code>false</code> for hazard avoidance, completely ignoring the parameter.`,
+    fix: `Now passes <code>avoidHazards</code> to the fallback A* call: <code>aStar(grid, start, goal, avoidHazards)</code>`
+  },
+  {
+    title: "Map modal only shows original MAPS, not randomly generated ones",
+    file: "app.js", line: "309", severity: "medium", status: "fixed",
+    desc: `The <code>populateMapGrid()</code> function iterated over <code>MAPS</code> (the static array) instead of <code>allMaps</code> (the working array). Maps created via "Generate random" couldn't be browsed in the modal.`,
+    fix: `Changed both <code>populateMapGrid()</code> and <code>populateMapSelect()</code> to iterate over <code>allMaps</code>. Also added <code>populateMapGrid()</code> call after random map creation.`
+  },
+  {
+    title: "Score can go negative from hazards, preventing leaderboard save",
+    file: "app.js + simulator.js", line: "app.js:185, simulator.js:77", severity: "low", status: "pending",
+    desc: `Leaderboard saves only when <code>simulator.score > 0</code>. Hazards deduct 5 points each, so reaching the goal with enough hazard hits yields no leaderboard entry.`,
+    fix: `Consider flooring the score at 0 or saving all completed runs to the leaderboard.`
+  },
+  {
+    title: "`generatePositionCode` can get stuck on position mismatch",
+    file: "code-generator.js", line: "68", severity: "medium", status: "fixed",
+    desc: `The position-mode code only advanced to the next waypoint when coordinates EXACTLY matched. If the robot landed on a different cell, the counter never incremented and froze forever.`,
+    fix: `Added a stuck counter: after 6 failed attempts (<code>++__rp.pos.stuck > 5</code>), skips to the next waypoint`
+  },
+  {
+    title: "`_optimalSteps` not set by Auto Optimize, wrong efficiency stat",
+    file: "app.js", line: "520–523", severity: "medium", status: "fixed",
+    desc: `After Auto Optimize applied the best code, <code>window.__rp.optimalSteps</code> was not recalculated, causing the efficiency stat to show nonsense values (defaulting to 1).`,
+    fix: `Added post-loop recalculation using a fresh simulator and <code>aStar</code> call at app.js:528–532`
+  },
+  {
+    title: "Smart Path overlay shows second waypoint before execution starts",
+    file: "renderer.js", line: "260", severity: "low", status: "fixed",
+    desc: `The renderer's "next waypoint" marker defaulted to index 1 when <code>_pp</code> was undefined, highlighting the wrong cell before code execution started.`,
+    fix: `Default to index 0 instead: <code>const nxtIdx = _pp ? _pp.i + 1 : 0</code>`
+  },
+  {
+    title: "Filter buttons in map modal missing implementation",
+    file: "index.html", line: "—", severity: "low", status: "wontfix",
+    desc: `The map modal lacks filter/search controls. Users expected "Browse all maps" with filtering.`,
+    fix: `Feature request — not a bug. The 10+ maps are manageable without filters for now.`
+  },
+  {
+    title: "Global planner variables conflict with user code",
+    file: "code-generator.js + app.js", line: "multiple", severity: "low", status: "fixed",
+    desc: `State variables <code>_pp</code>, <code>_wp</code>, <code>_pos</code> were bare globals on <code>window</code>, risking collision with user code and stale state between runs.`,
+    fix: `Namespaced all planner state under <code>window.__rp</code>. <code>resetPathPlannerState()</code> resets via <code>window.__rp = {}</code>.`
+  },
+  {
+    title: "Direction overlay triangle drawn at wrong rotation pivot",
+    file: "renderer.js", line: "201–211", severity: "low", status: "fixed",
+    desc: `The direction triangle was offset from origin, making <code>ctx.rotate(dirAngle)</code> pivot off-center. The triangle appeared asymmetric in different directions.`,
+    fix: `Centered the triangle on (0,0): base at x=-0.4, tip at x=0.7 with symmetric y-coordinates`
+  },
+  {
+    title: "Efficiency display shows — instead of 0% for completed runs",
+    file: "app.js", line: "251–253", severity: "low", status: "fixed",
+    desc: `The efficiency header displayed '—' for completed runs with score=0 or steps=0, hiding legitimate information.`,
+    fix: `Changed condition to <code>simulator.steps > 0 && simulator.score >= 0</code> and added a fallback to show '0%' when <code>simulator.done</code>`
+  },
+  {
+    title: "`simplifyPath` may produce fewer than 2 waypoints",
+    file: "pathfinding.js", line: "150–165", severity: "low", status: "fixed",
+    desc: `If simplification reduced a path to a single waypoint or empty, downstream code could fail when accessing waypoints[1] or waypoints.length.`,
+    fix: `Added <code>if (result.length < 2) return null</code> guard at pathfinding.js:164`
+  },
+  {
+    title: "runCode sets simulator.running inside interval callback",
+    file: "app.js", line: "207–208", severity: "low", status: "pending",
+    desc: `In <code>runCode()</code>, <code>simulator.running = true</code> is set inside the <code>setInterval</code> callback tick. While functionally correct (synchronous execution), the structure is confusing and leaves a perceived gap.`,
+    fix: `Move <code>simulator.running = true</code> before creating the interval for clarity.`
+  },
+  {
+    title: "Hazard penalty applied before goal bonus (edge case)",
+    file: "simulator.js", line: "76–88", severity: "info", status: "wontfix",
+    desc: `If a hazard cell were placed on a goal cell (invalid map), the -5 hazard penalty would apply before the +50 goal bonus. This is a map validation concern, not a runtime bug.`,
+    fix: `Add map validation that goal and hazard cells don't overlap.`
+  },
+];
+
+// Render
+let activeFilter = 'all';
+
+function renderIssues() {
+  const filtered = activeFilter === 'all'
+    ? issues
+    : issues.filter(i => {
+        if (i.severity === activeFilter) return true;
+        if (i.file.toLowerCase() === activeFilter) return true;
+        if (i.status === activeFilter) return true;
+        return false;
+      });
+
+  document.getElementById('issueList').innerHTML = filtered.map((issue, idx) => `
+    <div class="issue" data-idx="${idx}">
+      <div class="issue-header" onclick="toggleIssue(this)">
+        <span class="arrow">&#9654;</span>
+        <span class="sev sev-${issue.severity}">${issue.severity.toUpperCase()}</span>
+        <span class="status-badge status-${issue.status}">${issue.status === 'fixed' ? '✓ Fixed' : issue.status === 'pending' ? '⏳ Pending' : '— Won\'t Fix'}</span>
+        <span class="file">${issue.file}:${issue.line}</span>
+        <span class="title">${issue.title}</span>
+      </div>
+      <div class="issue-body">
+        <div class="desc">${issue.desc}</div>
+        ${issue.fix ? `<div class="fix ${issue.status}"><strong>${issue.status === 'fixed' ? 'Fix applied:' : 'Proposed fix:'}</strong> ${issue.fix}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  const counts = { critical: 0, high: 0, medium: 0, low: 0, fixed: 0 };
+  issues.forEach(i => {
+    if (counts[i.severity] !== undefined) counts[i.severity]++;
+    if (i.status === 'fixed') counts.fixed++;
+  });
+  document.getElementById('totalCritical').textContent = counts.critical;
+  document.getElementById('totalHigh').textContent = counts.high;
+  document.getElementById('totalMedium').textContent = counts.medium;
+  document.getElementById('totalLow').textContent = counts.low;
+  document.getElementById('totalFixed').textContent = counts.fixed;
+}
+
+function toggleIssue(header) {
+  header.parentElement.classList.toggle('open');
+}
+
+document.querySelectorAll('#filters button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#filters button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    renderIssues();
+  });
+});
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  localStorage.setItem('theme', isDark ? 'light' : 'dark');
+}
+
+const savedTheme = localStorage.getItem('theme');
+if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+else if (window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-theme', 'dark');
+
+renderIssues();
+</script>
+</body>
+</html>
